@@ -76,14 +76,32 @@
     cb.addEventListener("change", () => { done[id] = cb.checked; localStorage.setItem(KEY, JSON.stringify(done)); });
   });
 
-  // ---- Table des matières auto (h2 du main) dans la nav latérale
+  // ---- Table des matières auto (h2 du main) dans la nav latérale — titre seul, sans badges
   const toc = $("#toc");
   if (toc) {
     $$("main.sheet h2").forEach((h, i) => {
       if (!h.id) h.id = "s" + (i + 1);
+      const c = h.cloneNode(true);
+      $$(".imp, .stars, .tag-an, .small", c).forEach(n => n.remove());
       const li = document.createElement("li");
-      li.innerHTML = `<a href="#${h.id}">${h.textContent.replace(/[★☆]/g, "").trim()}</a>`;
+      const a = document.createElement("a");
+      a.href = "#" + h.id;
+      a.textContent = c.textContent.replace(/[★☆]/g, "").replace(/\s+/g, " ").trim();
+      li.appendChild(a);
       toc.appendChild(li);
     });
+  }
+
+  // ---- Barre des matières : garder la matière active visible (mobile)
+  const on = $(".topbar nav a.on");
+  if (on && on.parentElement.scrollWidth > on.parentElement.clientWidth)
+    on.parentElement.scrollLeft = on.offsetLeft - on.parentElement.clientWidth / 2 + on.offsetWidth / 2;
+
+  // ---- Mobile : bouton « Sommaire » qui ouvre / ferme la navigation
+  document.body.classList.remove("nav-open");
+  const nt = $(".navtoggle");
+  if (nt) {
+    nt.addEventListener("click", () => document.body.classList.toggle("nav-open"));
+    $$(".sidenav a").forEach(a => a.addEventListener("click", () => document.body.classList.remove("nav-open")));
   }
 })();
