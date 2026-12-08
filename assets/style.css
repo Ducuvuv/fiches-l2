@@ -181,3 +181,27 @@ details.corr>summary{cursor:pointer;font-weight:700;color:#2b8a3e}
 .done-toggle{margin-left:auto;font-size:12px}
 footer.foot{max-width:1180px;margin:30px auto;padding:0 22px 40px;color:var(--ink-3);font-size:12.5px}
 @media print{.topbar,.sidenav,aside.panel{display:none}.layout{display:block;padding:0}main.sheet{box-shadow:none}}
+
+/* ---- Vidéos du cours (transcriptions) ---- */
+[data-ue="las2_biochimie"]{--ue:#c92a2a;--ue-soft:#fff5f5;--ue-ink:#a51d1d}
+.box-video{background:#fff9db;border-color:#f08c00} .box-video>.box-t{color:#c76a00} .box-video>.box-t::before{content:"🎬"}
+.box-video ul{margin:6px 0 4px;padding-left:20px} .box-video li{margin:3px 0}
+.box-video .vlinks{font-size:13px;color:var(--ink-2);margin-top:6px}
+.vid{background:var(--paper);border:1px solid var(--line);border-left:5px solid var(--ue);border-radius:12px;padding:14px 18px;margin:18px 0}
+.vid h3{margin:0 0 4px;font-size:17px;color:var(--ue-ink)}
+.vid .vmeta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--ink-3);margin-bottom:8px}
+.vid .vmeta a{font-weight:700}
+.vid .vchap{display:inline-block;font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:99px;background:var(--ue-soft);color:var(--ue-ink);text-decoration:none}
+.vid .vsum{margin:6px 0}
+.vid .vsum li{margin:3px 0}
+.vid .prof{background:#fff9db;border-radius:8px;padding:8px 12px;margin:8px 0;font-size:14px}
+.vid .prof b:first-child{color:#c76a00}
+details.transcript{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+details.transcript>summary{cursor:pointer;font-weight:700;color:var(--ue-ink);font-size:14px}
+details.transcript .tr{max-height:520px;overflow:auto;font-size:13.5px;line-height:1.55;color:var(--ink-2);background:#fafbfc;border-radius:8px;padding:8px 12px;margin-top:8px}
+details.transcript .tr p{margin:0 0 7px}
+details.transcript .ts{font:600 11.5px ui-monospace,Consolas,monospace;color:var(--ue-ink);background:var(--ue-soft);border-radius:5px;padding:0 5px;margin-right:6px}
+details.transcript .sl{display:block;margin:10px 0 6px;font-weight:700;color:var(--ink);font-size:13px;border-left:3px solid var(--ue);padding-left:8px}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin:10px 0}
+.vgrid a{display:block;text-decoration:none;color:var(--ink);background:var(--ue-soft);border-radius:10px;padding:10px 12px;font-size:13.5px}
+.vgrid a b{display:block;color:var(--ue-ink)}
