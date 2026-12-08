@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>Accès protégé</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%233b5bdb'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'%3EL2%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/style.css">
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']]},startup:{typeset:false}};</script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<style>
+#lock[hidden]{display:none!important}
+#lock{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#3b5bdb,#233a9e);padding:20px}
+#lock form{background:#fff;border-radius:16px;padding:30px 28px;max-width:380px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+#lock h1{margin:0 0 6px;font-size:22px}#lock p{margin:0 0 16px;color:#4a5468;font-size:14px}
+#lock input[type=password]{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px solid #d0d5e2;border-radius:10px;margin-bottom:12px}
+#lock label{display:flex;gap:8px;align-items:center;font-size:13.5px;color:#4a5468;margin-bottom:14px}
+#lock button{width:100%;padding:11px;font:inherit;font-weight:700;border:0;border-radius:10px;background:#3b5bdb;color:#fff;cursor:pointer}
+#lock .err{color:#e03131;font-size:13.5px;min-height:18px;margin-top:10px}
+#busy{position:fixed;top:12px;right:16px;z-index:200;background:#233a9e;color:#fff;font-size:12px;padding:4px 10px;border-radius:99px;display:none}
+.pdf-off{border-bottom:1px dotted #9aa}
+img.enc{min-height:80px;background:#f1f3f5}
+#lockbtn{position:fixed;bottom:14px;right:14px;z-index:50;border:1px solid #d0d5e2;background:#fff;border-radius:99px;padding:6px 10px;font-size:12px;cursor:pointer;color:#4a5468}
+</style>
+</head><body>
+<div id="lock" hidden><form id="f"><h1>🔒 Fiches L2 SDV</h1><p>Contenu privé. Entre le mot de passe pour ouvrir les fiches.</p>
+<input type="password" id="pw" autocomplete="current-password" placeholder="Mot de passe" required>
+<label><input type="checkbox" id="rem" checked> Se souvenir sur cet appareil</label>
+<button type="submit" id="go">Ouvrir</button><div class="err" id="err"></div></form></div>
+<div id="busy">Déchiffrement…</div>
+<div id="app"></div>
+<script>
+(function(){
+const te=new TextEncoder(), td=new TextDecoder();
+const b64d=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const b64e=u=>btoa(String.fromCharCode(...u));
+let CFG, AES, HMAC, APPJS, CUR='index.html';
+const MIME={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',gif:'image/gif',svg:'image/svg+xml',webp:'image/webp'};
+const $=s=>document.querySelector(s);
+
+async function setKeys(raw){
+  AES=await crypto.subtle.importKey('raw',raw.slice(0,32),'AES-GCM',false,['decrypt']);
+  HMAC=await crypto.subtle.importKey('raw',raw.slice(32,64),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+}
+async function dec(buf){const u=new Uint8Array(buf);return crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},AES,u.slice(12));}
+async function check(){try{return td.decode(await dec(b64d(CFG.check)))==='MLAS2-OK';}catch(e){return false;}}
+async function fname(path){const s=new Uint8Array(await crypto.subtle.sign('HMAC',HMAC,te.encode(path.normalize('NFC'))));return [...s].map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,40);}
+async function getFile(path){const r=await fetch('e/'+await fname(path)+'.bin');if(!r.ok)throw new Error('absent : '+path);return dec(await r.arrayBuffer());}
+function resolve(base,rel){return decodeURIComponent(new URL(rel,'https://x.invalid/'+base).pathname.slice(1));}
+
+const io=('IntersectionObserver' in window)?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);if(!e.target.dataset.busy){e.target.dataset.busy=1;loadImg(e.target);}}}),{rootMargin:'900px'}):null;
+async function loadImg(img){
+  const p=img.dataset.encPath; if(!p) return;
+  try{const buf=await getFile(p);const ext=p.split('.').pop().toLowerCase();
+    img.src=URL.createObjectURL(new Blob([buf],{type:MIME[ext]||'application/octet-stream'}));img.classList.remove('enc');}
+  catch(e){img.alt='[image indisponible]';}
+}
+
+async function render(path,anchor){
+  $('#busy').style.display='block';
+  try{
+    const html=td.decode(await getFile(path));
+    const doc=new DOMParser().parseFromString(html,'text/html');
+    doc.querySelectorAll('script').forEach(s=>s.remove());
+    doc.querySelectorAll('img[src]').forEach(img=>{
+      const src=img.getAttribute('src');
+      if(/^(https?:|data:)/.test(src)) return;
+      img.dataset.encPath=resolve(path,src); img.removeAttribute('src'); img.classList.add('enc');
+    });
+    document.title=doc.title||'Fiches L2 SDV';
+    document.body.setAttribute('data-ue',doc.body.getAttribute('data-ue')||'');
+    document.querySelectorAll('body > .lightbox').forEach(n=>n.remove());
+    $('#app').innerHTML=doc.body.innerHTML; CUR=path;
+    // visible images first (observer), then every image in page order (hidden corrections included)
+    const all=[...$('#app').querySelectorAll('img.enc')]; const gen=(render.gen=(render.gen||0)+1);
+    all.forEach(img=>io&&io.observe(img));
+    (async()=>{let i=0;const worker=async()=>{while(i<all.length&&gen===render.gen){const img=all[i++];if(img.classList.contains('enc')&&!img.dataset.busy){img.dataset.busy=1;await loadImg(img);}}};await Promise.all([worker(),worker(),worker(),worker()]);})();
+    if(!APPJS){APPJS=await (await fetch('assets/app.js')).text();}
+    new Function(APPJS)();
+    // the app's lightbox must show decrypted images
+    if(window.MathJax&&MathJax.typesetPromise){MathJax.typesetPromise([$('#app')]).catch(()=>{});}
+    if(anchor){const t=document.getElementById(anchor); if(t){t.scrollIntoView();} } else window.scrollTo(0,0);
+  }catch(e){$('#app').innerHTML='<div style="padding:40px;font-family:sans-serif">Page introuvable ('+e.message+'). <a href="#/index.html">Retour à l\'accueil</a></div>';}
+  $('#busy').style.display='none';
+}
+function route(){
+  const h=decodeURIComponent(location.hash.replace(/^#\/?/,''));
+  const [p,a]=h.split('::'); render(p||'index.html',a||'');
+}
+document.addEventListener('click',e=>{
+  const a=e.target.closest('#app a[href]'); if(!a) return;
+  const href=a.getAttribute('href');
+  if(/^(https?:|mailto:)/.test(href)){a.target='_blank';a.rel='noopener';return;}
+  e.preventDefault();
+  if(href.startsWith('#')){const t=document.getElementById(href.slice(1)); if(t) t.scrollIntoView({behavior:'smooth'}); return;}
+  const [p,anc]=href.split('#'); const target=resolve(CUR,p);
+  if(/\.html$/.test(target)) location.hash='#/'+target+(anc?'::'+anc:'');
+});
+window.addEventListener('hashchange',route);
+
+async function unlocked(raw,remember){
+  await setKeys(raw); if(!(await check())) return false;
+  const s=b64e(raw); sessionStorage.setItem('mlas2k',s); if(remember) localStorage.setItem('mlas2k',s);
+  $('#lock').hidden=true;
+  const b=document.createElement('button'); b.id='lockbtn'; b.textContent='🔒 Verrouiller';
+  b.onclick=()=>{localStorage.removeItem('mlas2k');sessionStorage.removeItem('mlas2k');location.reload();};
+  document.body.appendChild(b);
+  route(); return true;
+}
+async function start(){
+  if(!window.crypto||!crypto.subtle){document.body.innerHTML='<p style="padding:30px">Navigateur trop ancien (WebCrypto indisponible).</p>';return;}
+  CFG=await (await fetch('config.json',{cache:'no-store'})).json();
+  const saved=sessionStorage.getItem('mlas2k')||localStorage.getItem('mlas2k');
+  if(saved && await unlocked(b64d(saved),false)) return;
+  localStorage.removeItem('mlas2k'); sessionStorage.removeItem('mlas2k');
+  $('#lock').hidden=false; $('#pw').focus();
+  $('#f').addEventListener('submit',async ev=>{
+    ev.preventDefault(); $('#err').textContent=''; $('#go').disabled=true; $('#go').textContent='Vérification…';
+    const base=await crypto.subtle.importKey('raw',te.encode($('#pw').value.trim()),'PBKDF2',false,['deriveBits']);
+    const bits=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt:b64d(CFG.salt),iterations:CFG.iter,hash:'SHA-256'},base,512));
+    if(!(await unlocked(bits,$('#rem').checked))){$('#err').textContent='Mot de passe incorrect.';}
+    $('#go').disabled=false; $('#go').textContent='Ouvrir';
+  });
+}
+start();
+})();
+</script>
+</body></html>
